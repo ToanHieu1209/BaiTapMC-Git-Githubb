@@ -6,6 +6,10 @@ import tailwindcss from "@tailwindcss/vite"
 import { nitro } from "nitro/vite";
 
 const config = defineConfig({
+  server: {
+    port: 3101,
+    host: "0.0.0.0"
+  },
   resolve: { tsconfigPaths: true },
   plugins: [devtools(), tailwindcss(), tanstackStart(), viteReact(), nitro()],
 })
