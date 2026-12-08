@@ -31,15 +31,15 @@ export class StatsService {
   async getRevenueByMonth() {
     // Doanh thu 12 tháng gần nhất (chỉ tính đơn COMPLETED)
     const rows = await this.prisma.$queryRaw<
-      { month: Date; revenue: number; orders: bigint }[]
+      { month: string; revenue: string; orders: bigint }[]
     >(Prisma.sql`
       SELECT
-        DATE_TRUNC('month', created_at) AS month,
-        SUM(total_amount)::float        AS revenue,
-        COUNT(*)                        AS orders
+        DATE_FORMAT(created_at, '%Y-%m-01') AS month,
+        SUM(total_amount)                   AS revenue,
+        COUNT(*)                            AS orders
       FROM orders
       WHERE status = ${OrderStatus.COMPLETED}
-        AND created_at >= NOW() - INTERVAL '12 months'
+        AND created_at >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
       GROUP BY month
       ORDER BY month ASC
     `);
@@ -52,19 +52,20 @@ export class StatsService {
   }
 
   async getTopProducts(limit = 10) {
+    limit = Number.isFinite(limit) && limit > 0 ? Math.min(Math.floor(limit), 100) : 10;
     const rows = await this.prisma.$queryRaw<
       {
         product_id: string;
         name: string;
         total_sold: bigint;
-        total_revenue: number;
+        total_revenue: string;
       }[]
     >(Prisma.sql`
       SELECT
         oi.product_id,
         p.name,
-        SUM(oi.quantity)::int            AS total_sold,
-        SUM(oi.quantity * oi.unit_price)::float AS total_revenue
+        SUM(oi.quantity)                 AS total_sold,
+        SUM(oi.quantity * oi.unit_price) AS total_revenue
       FROM order_items oi
       JOIN products p ON p.id = oi.product_id
       JOIN orders o   ON o.id = oi.order_id
@@ -78,7 +79,7 @@ export class StatsService {
       productId: r.product_id,
       name: r.name,
       totalSold: Number(r.total_sold),
-      totalRevenue: r.total_revenue,
+      totalRevenue: Number(r.total_revenue),
     }));
   }
 
