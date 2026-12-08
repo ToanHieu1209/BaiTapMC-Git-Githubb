@@ -31,6 +31,28 @@
 $ pnpm install
 ```
 
+## Database (MariaDB)
+
+Start the local MariaDB from the repository root:
+
+```bash
+docker compose up -d mariadb
+```
+
+Set the connection string in `backend/.env`:
+
+```env
+DATABASE_URL="mysql://root:root@localhost:3306/baitapmc"
+```
+
+Create migrations during development:
+
+```bash
+pnpm prisma migrate dev --name init
+```
+
+On every app start, `prisma migrate deploy` and the demo seed run automatically before the app listens. Hosting must include `prisma/` and `prisma.config.ts` next to `dist/`, and `prisma` must stay in production dependencies. Set `SEED_ADMIN_PASSWORD` and `SEED_CUSTOMER_PASSWORD` on public hosts; the fallback demo passwords are public.
+
 ## Compile and run the project
 
 ```bash

@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
 }
 
 enum OrderStatus {
@@ -34,11 +34,11 @@ model User {
   email            String    @unique
   password         String
   name             String
-  avatar           String
+  avatar           String    @db.Text
   phone            String?
-  address          String?
+  address          String?   @db.Text
   isActive         Boolean   @default(true) @map("is_active")
-  resetToken       String?   @map("reset_token")
+  resetToken       String?   @map("reset_token") @db.Text
   resetTokenExpiry DateTime? @map("reset_token_expiry")
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
@@ -52,7 +52,7 @@ model User {
 model Role {
   id          String   @id @default(uuid())
   name        String   @unique
-  description String?
+  description String?  @db.Text
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   users       User[]   @relation("UserRoles")
@@ -63,8 +63,8 @@ model Role {
 model Brand {
   id          String    @id @default(uuid())
   name        String    @unique
-  logoUrl     String?   @map("logo_url")
-  description String?
+  logoUrl     String?   @map("logo_url") @db.Text
+  description String?   @db.Text
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   products    Product[]
@@ -75,7 +75,7 @@ model Brand {
 model Category {
   id          String     @id @default(uuid())
   name        String     @unique
-  description String?
+  description String?    @db.Text
   parentId    String?    @map("parent_id")
   parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id])
   children    Category[] @relation("CategoryTree")
@@ -90,7 +90,7 @@ model Product {
   id          String         @id @default(uuid())
   name        String
   slug        String         @unique
-  description String?
+  description String?        @db.Text
   price       Decimal        @db.Decimal(15, 2)
   stock       Int            @default(0)
   brandId     String         @map("brand_id")
@@ -111,7 +111,7 @@ model ProductImage {
   id        String   @id @default(uuid())
   productId String   @map("product_id")
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  url       String
+  url       String   @db.Text
   isPrimary Boolean  @default(false) @map("is_primary")
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -149,8 +149,8 @@ model Order {
   user            User        @relation(fields: [userId], references: [id])
   status          OrderStatus @default(PENDING)
   totalAmount     Decimal     @map("total_amount") @db.Decimal(15, 2)
-  shippingAddress String      @map("shipping_address")
-  note            String?
+  shippingAddress String      @map("shipping_address") @db.Text
+  note            String?     @db.Text
   createdAt       DateTime    @default(now()) @map("created_at")
   updatedAt       DateTime    @updatedAt @map("updated_at")
   items           OrderItem[]
@@ -178,7 +178,7 @@ model Payment {
   order           Order         @relation(fields: [orderId], references: [id])
   method          PaymentMethod
   status          PaymentStatus @default(PENDING)
-  transactionCode String?       @map("transaction_code")
+  transactionCode String?       @map("transaction_code") @db.Text
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 

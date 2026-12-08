@@ -1,26 +1,29 @@
-import { parseArgs } from "node:util";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import "dotenv/config";
 import { PrismaClient } from "@/prisma/client";
 import { hashPassword } from "@/common/utils/hash.util";
 
-const adapter = new PrismaPg({ connectionString: process.env["DATABASE_URL"] });
-const prisma = new PrismaClient({ adapter });
-
 const getDicebearAvatar = (seed: string) =>
   `https://api.dicebear.com/9.x/identicon/svg?seed=${encodeURIComponent(seed)}&background=%23ffffff`;
 
-async function main() {
-  const {
-    values: { environment },
-  } = parseArgs({
-    options: {
-      environment: { type: "string" as const },
-    },
-  });
-
+async function main(prisma: PrismaClient, environment: string) {
   switch (environment) {
     case "development": {
+      const adminPassword =
+        process.env["SEED_ADMIN_PASSWORD"] || "Thisisapassword123";
+      const customerPassword =
+        process.env["SEED_CUSTOMER_PASSWORD"] || "Thisisapassword123";
+
+      if (
+        process.env["NODE_ENV"] === "production" &&
+        (!process.env["SEED_ADMIN_PASSWORD"] ||
+          !process.env["SEED_CUSTOMER_PASSWORD"])
+      ) {
+        console.warn(
+          "Seed is using the public demo passwords. Set SEED_ADMIN_PASSWORD and SEED_CUSTOMER_PASSWORD on this host.",
+        );
+      }
+
       // ── Roles ────────────────────────────────────────────────────────────
       const adminRole = await prisma.role.upsert({
         where: { name: "admin" },
@@ -40,7 +43,7 @@ async function main() {
         update: {},
         create: {
           email: adminEmail,
-          password: hashPassword("Thisisapassword123"),
+          password: hashPassword(adminPassword),
           name: "Admin",
           roleId: adminRole.id,
           avatar: getDicebearAvatar(adminEmail),
@@ -53,7 +56,7 @@ async function main() {
         update: {},
         create: {
           email: customerEmail,
-          password: hashPassword("Thisisapassword123"),
+          password: hashPassword(customerPassword),
           name: "Nguyễn Văn A",
           roleId: userRole.id,
           avatar: getDicebearAvatar(customerEmail),
@@ -430,12 +433,22 @@ async function main() {
   }
 }
 
-main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (e) => {
-    console.error(e);
-    await prisma.$disconnect();
-    process.exit(1);
+export async function seed(prisma: PrismaClient) {
+  await main(prisma, "development");
+}
+
+if (require.main === module) {
+  const prisma = new PrismaClient({
+    adapter: new PrismaMariaDb(process.env["DATABASE_URL"]!),
   });
+
+  seed(prisma)
+    .then(async () => {
+      await prisma.$disconnect();
+    })
+    .catch(async (e) => {
+      console.error(e);
+      await prisma.$disconnect();
+      process.exit(1);
+    });
+}

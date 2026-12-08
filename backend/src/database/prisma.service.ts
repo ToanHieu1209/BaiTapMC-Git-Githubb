@@ -6,7 +6,7 @@ import {
   Logger,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
 @Injectable()
 export class PrismaService
@@ -16,11 +16,9 @@ export class PrismaService
   private readonly logger = new Logger(PrismaService.name);
 
   constructor(config: ConfigService) {
-    const connectionString = config.get("DATABASE_URL");
+    const connectionString = config.getOrThrow<string>("DATABASE_URL");
 
-    const adapter = new PrismaPg({
-      connectionString,
-    });
+    const adapter = new PrismaMariaDb(connectionString);
 
     super({
       adapter,

@@ -1,5 +1,9 @@
+import "dotenv/config";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
+import { PrismaService } from "./database/prisma.service";
+import { runMigrations } from "./database/migrate";
+import { seed } from "../prisma/seeds/seed";
 import { ConfigService } from "@nestjs/config";
 import { ValidationPipe } from "@nestjs/common";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
@@ -10,6 +14,8 @@ import { join } from "path";
 import { json, urlencoded } from "express";
 
 async function bootstrap() {
+  runMigrations();
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
 
@@ -54,6 +60,8 @@ async function bootstrap() {
     },
   );
 
+  await seed(app.get(PrismaService));
+  await app.init();
   await app.listen(configService.get("PORT") ?? 3001);
 }
 

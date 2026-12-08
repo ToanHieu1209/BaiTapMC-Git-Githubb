@@ -46,7 +46,7 @@ import type {
 import { logout } from "./auth-store"
 
 const DEFAULT_API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3001"
+  import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3100"
 
 type QueryValue = string | number | boolean | null | undefined
 
